@@ -5,7 +5,6 @@ import {
   Smartphone,
   Code2,
   RefreshCw,
-  ExternalLink,
   Layout,
   Phone,
   Search,
@@ -30,7 +29,6 @@ import {
   FileDown,
   Info,
   Cloud,
-  Globe,
   AlertCircle,
 } from 'lucide-react';
 import { ANDROID_PROJECT_FILES, type AndroidProjectFile } from './androidProject';
@@ -380,42 +378,36 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<'download' | 'preview' | 'code'>('download');
   const [appTab, setAppTab] = useState('home');
   const [refreshKey, setRefreshKey] = useState(0);
-  const [currentUrl, setCurrentUrl] = useState('https://narayanjeepaanwale.in');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [cartItems, setCartItems] = useState<Array<{ id: number; name: string; price: number; qty: number }>>([]);
   const [showAbout, setShowAbout] = useState(false);
   const [showShareMsg, setShowShareMsg] = useState(false);
   const [showZoomMsg, setShowZoomMsg] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
-  const [isOffline, setIsOffline] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
   const [isZipping, setIsZipping] = useState(false);
   const [downloadSuccess, setDownloadSuccess] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const handleOnline = () => setIsOffline(false);
-    const handleOffline = () => setIsOffline(true);
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
-    return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
-    };
-  }, []);
+  const storeProducts = [
+    { id: 1, name: 'Banarasi Meetha Paan', desc: 'Gulkand & aromatic mix', price: 40 },
+    { id: 2, name: 'Chocolate Paan', desc: 'Chilled sweet crunch', price: 60 },
+    { id: 3, name: 'Fire Paan Special', desc: 'Signature party favorite', price: 80 },
+    { id: 4, name: 'Wedding Counter', desc: 'Full live event setup', price: 15000 },
+  ];
+
+  const handleAddToCart = (product: { id: number; name: string; price: number }) => {
+    setCartItems((prev) => {
+      const existing = prev.find((i) => i.id === product.id);
+      if (existing) {
+        return prev.map((i) => (i.id === product.id ? { ...i, qty: i.qty + 1 } : i));
+      }
+      return [...prev, { ...product, qty: 1 }];
+    });
+    setAppTab('cart');
+  };
 
   const handleTabChange = (tab: string) => {
     setAppTab(tab);
-    if (tab === 'home') {
-      setCurrentUrl('https://narayanjeepaanwale.in');
-    } else if (tab === 'categories') {
-      setCurrentUrl('https://narayanjeepaanwale.in/categories.php');
-    } else if (tab === 'notifications') {
-      setCurrentUrl('https://narayanjeepaanwale.in/notifications.php');
-    } else if (tab === 'account') {
-      setCurrentUrl('https://narayanjeepaanwale.in/account.php');
-    } else if (tab === 'cart') {
-      setCurrentUrl('https://narayanjeepaanwale.in/cart.php');
-    }
-    setRefreshKey((prev) => prev + 1);
   };
 
   useEffect(() => {
@@ -430,17 +422,9 @@ export default function App() {
     localStorage.setItem('onboarding_seen', 'true');
   };
 
-  useEffect(() => {
-    setIsLoading(true);
-    const timer = setTimeout(() => setIsLoading(false), 1800);
-    return () => clearTimeout(timer);
-  }, [currentUrl, refreshKey]);
-
   const handleSearch = (query: string) => {
-    if (query.trim()) {
-      setCurrentUrl(`https://narayanjeepaanwale.in/products.php?search=${encodeURIComponent(query)}`);
-      setRefreshKey((prev) => prev + 1);
-    }
+    setSearchQuery(query.trim());
+    setAppTab('home');
   };
 
   const handleShare = () => {
@@ -699,29 +683,18 @@ export default function App() {
                   </p>
                 </div>
 
-                {/* Option 3: Instant Install via Chrome */}
-                <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                {/* Option 3: Standalone Offline Support */}
+                <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-2">
                   <div className="flex items-center gap-2.5 text-slate-900 font-bold text-base border-b border-slate-100 pb-3">
-                    <span className="w-7 h-7 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs">
+                    <span className="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs">
                       3
                     </span>
-                    <Globe size={18} className="text-blue-600" />
-                    <h3>Install Instantly on Android Chrome (No Computer Needed)</h3>
+                    <CheckCircle2 size={18} className="text-emerald-600" />
+                    <h3>Standalone APK (No Domain Required)</h3>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-600">
-                    <div className="flex items-center gap-2 p-2.5 bg-slate-50 rounded-xl border border-slate-100">
-                      <CheckCircle2 size={15} className="text-green-600 flex-shrink-0" />
-                      <span>
-                        Open <b>narayanjeepaanwale.in</b> in Chrome on Android.
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2 p-2.5 bg-slate-50 rounded-xl border border-slate-100">
-                      <CheckCircle2 size={15} className="text-green-600 flex-shrink-0" />
-                      <span>
-                        Tap <b>⋮</b> &rarr; <b>Add to Home screen</b> / <b>Install app</b>.
-                      </span>
-                    </div>
-                  </div>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    The app loads its built-in storefront directly from <code>assets/index.html</code>, so it works immediately after installing the APK with no external website or domain needed.
+                  </p>
                 </div>
 
                 {/* Individual File Quick Download */}
@@ -760,24 +733,157 @@ export default function App() {
                   onTabChange={handleTabChange}
                   activeTab={appTab}
                 >
-                  <div className="h-full w-full bg-white flex flex-col items-center justify-center text-center relative">
-                    {isLoading && (
-                      <div className="absolute top-0 left-0 w-full h-1 bg-green-200 overflow-hidden z-40">
-                        <motion.div
-                          initial={{ x: '-100%' }}
-                          animate={{ x: '100%' }}
-                          transition={{ repeat: Infinity, duration: 1.5, ease: 'linear' }}
-                          className="h-full w-1/3 bg-[#2D6A4F]"
-                        />
+                  <div className="h-full w-full bg-[#f5f5f0] flex flex-col text-left relative p-3.5 overflow-y-auto" key={refreshKey}>
+                    {appTab === 'home' && (
+                      <div className="space-y-3 pb-16">
+                        <div className="bg-gradient-to-br from-[#1B4332] to-[#2D6A4F] text-white p-4 rounded-2xl shadow-sm">
+                          <h3 className="font-bold text-sm">Narayan Jee Paan Wale</h3>
+                          <p className="text-[11px] text-green-100 mt-1">
+                            Premium Paan, Wedding Catering &amp; Mocktail Counters — Aurangabad, Bihar
+                          </p>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <h4 className="font-bold text-xs text-slate-800">
+                            {searchQuery ? `Results for "${searchQuery}"` : 'Popular Items'}
+                          </h4>
+                          {searchQuery && (
+                            <button
+                              onClick={() => setSearchQuery('')}
+                              className="text-[10px] text-[#2D6A4F] font-semibold cursor-pointer"
+                            >
+                              Clear
+                            </button>
+                          )}
+                        </div>
+                        <div className="grid grid-cols-2 gap-2.5">
+                          {storeProducts
+                            .filter((p) =>
+                              searchQuery
+                                ? `${p.name} ${p.desc}`.toLowerCase().includes(searchQuery.toLowerCase())
+                                : true
+                            )
+                            .map((p) => (
+                              <div key={p.id} className="bg-white p-3 rounded-xl border border-slate-200 flex flex-col justify-between">
+                                <div>
+                                  <div className="font-bold text-xs text-slate-900">{p.name}</div>
+                                  <div className="text-[10px] text-slate-500 mt-0.5 mb-2">{p.desc}</div>
+                                </div>
+                                <div className="flex items-center justify-between gap-1">
+                                  <span className="font-bold text-xs text-[#2D6A4F]">₹{p.price}</span>
+                                  <button
+                                    onClick={() => handleAddToCart(p)}
+                                    className="px-2 py-1 bg-[#2D6A4F] text-white rounded-md text-[10px] font-bold cursor-pointer"
+                                  >
+                                    Add
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                        </div>
                       </div>
                     )}
-                    <iframe
-                      key={refreshKey}
-                      src={currentUrl}
-                      className="w-full h-full border-none"
-                      title="Website Preview"
-                      onLoad={() => setIsLoading(false)}
-                    />
+
+                    {appTab === 'categories' && (
+                      <div className="space-y-2.5 pb-16">
+                        <h4 className="font-bold text-sm text-slate-900">Categories</h4>
+                        {[
+                          { t: 'Classic & Meetha Paan', d: 'Banarasi, Kolkata & Chocolate specials' },
+                          { t: 'Wedding Paan Counters', d: 'Live stalls for weddings & receptions' },
+                          { t: 'Fruit Stalls & Mocktails', d: 'Chilled seasonal drinks & event bars' },
+                        ].map((cat) => (
+                          <div key={cat.t} className="bg-white p-3.5 rounded-xl border border-slate-200">
+                            <div className="font-bold text-xs text-slate-900">{cat.t}</div>
+                            <div className="text-[11px] text-slate-500 mt-0.5">{cat.d}</div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {appTab === 'notifications' && (
+                      <div className="space-y-2.5 pb-16">
+                        <h4 className="font-bold text-sm text-slate-900">Alerts &amp; Updates</h4>
+                        <div className="bg-white p-3.5 rounded-xl border border-slate-200">
+                          <div className="font-bold text-xs text-slate-900">Wedding Season Bookings Open</div>
+                          <div className="text-[11px] text-slate-500 mt-0.5">Call or message on WhatsApp to reserve your event date.</div>
+                        </div>
+                        <div className="bg-white p-3.5 rounded-xl border border-slate-200">
+                          <div className="font-bold text-xs text-slate-900">Fresh Banarasi Paan Available</div>
+                          <div className="text-[11px] text-slate-500 mt-0.5">Daily handmade batches prepared to order.</div>
+                        </div>
+                      </div>
+                    )}
+
+                    {appTab === 'account' && (
+                      <div className="space-y-2.5 pb-16">
+                        <h4 className="font-bold text-sm text-slate-900">Contact &amp; Store Info</h4>
+                        <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-2">
+                          <div className="font-bold text-xs text-slate-900">Narayan Jee Paan Wale</div>
+                          <div className="text-[11px] text-slate-500">Location: Aurangabad, Bihar</div>
+                          <div className="text-[11px] text-slate-500">Phone: +91 7209836553</div>
+                          <div className="flex gap-2 pt-2">
+                            <a
+                              href="tel:+917209836553"
+                              className="px-3 py-1.5 bg-[#2D6A4F] text-white rounded-lg text-[11px] font-bold"
+                            >
+                              Call Now
+                            </a>
+                            <a
+                              href="https://wa.me/917209836553?text=Namaste%20Narayan%20Jee"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="px-3 py-1.5 bg-[#25D366] text-white rounded-lg text-[11px] font-bold"
+                            >
+                              WhatsApp
+                            </a>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {appTab === 'cart' && (
+                      <div className="space-y-2.5 pb-16">
+                        <h4 className="font-bold text-sm text-slate-900">Your Cart</h4>
+                        {cartItems.length === 0 ? (
+                          <div className="bg-white p-4 rounded-xl border border-slate-200 text-xs text-slate-500">
+                            Your cart is empty. Add items from Home.
+                          </div>
+                        ) : (
+                          <>
+                            {cartItems.map((item) => (
+                              <div key={item.id} className="bg-white p-3 rounded-xl border border-slate-200 flex items-center justify-between">
+                                <div>
+                                  <div className="font-bold text-xs text-slate-900">{item.name}</div>
+                                  <div className="text-[10px] text-slate-500">Qty: {item.qty}</div>
+                                </div>
+                                <span className="font-bold text-xs text-[#2D6A4F]">₹{item.price * item.qty}</span>
+                              </div>
+                            ))}
+                            <div className="bg-white p-3.5 rounded-xl border border-slate-200 space-y-2">
+                              <div className="flex justify-between text-xs font-bold text-slate-900">
+                                <span>Total</span>
+                                <span className="text-[#2D6A4F]">
+                                  ₹{cartItems.reduce((sum, i) => sum + i.price * i.qty, 0)}
+                                </span>
+                              </div>
+                              <a
+                                href={`https://wa.me/917209836553?text=${encodeURIComponent(
+                                  'Order: ' +
+                                    cartItems.map((i) => `${i.name} x${i.qty}`).join(', ') +
+                                    ' (Total ₹' +
+                                    cartItems.reduce((sum, i) => sum + i.price * i.qty, 0) +
+                                    ')'
+                                )}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="block w-full text-center py-2 bg-[#25D366] text-white rounded-lg text-xs font-bold"
+                              >
+                                Send Order on WhatsApp
+                              </a>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    )}
 
                     <AnimatePresence>
                       {showShareMsg && (
@@ -788,29 +894,9 @@ export default function App() {
                           className="absolute bottom-10 inset-x-8 bg-black/85 text-white py-3 px-4 rounded-xl text-center text-xs font-medium z-50 shadow-2xl backdrop-blur-sm"
                         >
                           Android Share Intent Triggered:
-                          <span className="block mt-1 font-bold text-green-400 truncate">{currentUrl}</span>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-
-                    <AnimatePresence>
-                      {isOffline && (
-                        <motion.div
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          exit={{ opacity: 0 }}
-                          className="absolute inset-0 bg-slate-900/90 backdrop-blur-md z-[110] flex flex-col items-center justify-center p-8 text-center"
-                        >
-                          <h3 className="text-white font-bold text-lg mb-2">No Connection</h3>
-                          <p className="text-slate-400 text-xs mb-6">
-                            Please check your internet settings to continue browsing Narayan Jee Paan Wale.
-                          </p>
-                          <button
-                            onClick={() => setRefreshKey((prev) => prev + 1)}
-                            className="px-6 py-2 bg-white text-slate-900 rounded-full font-bold text-xs cursor-pointer"
-                          >
-                            RETRY
-                          </button>
+                          <span className="block mt-1 font-bold text-green-400">
+                            Narayan Jee Paan Wale — +91 7209836553
+                          </span>
                         </motion.div>
                       )}
                     </AnimatePresence>
@@ -994,12 +1080,10 @@ export default function App() {
               Premium online paan store, wedding catering, and event booking platform serving customers from Aurangabad, Bihar.
             </p>
             <a
-              href="https://narayanjeepaanwale.in"
-              target="_blank"
-              rel="noopener noreferrer"
+              href="tel:+917209836553"
               className="inline-flex items-center gap-2 text-[#2D6A4F] font-bold text-sm hover:underline"
             >
-              Visit Website <ExternalLink size={14} />
+              <Phone size={14} /> +91 7209836553
             </a>
           </section>
         </aside>

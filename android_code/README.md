@@ -1,6 +1,6 @@
 # Android App for Narayan Jee Paan Wale
 
-This folder contains the complete source code for an Android application that wraps the `narayanjeepaanwale.in` website in a professional WebView container.
+This folder contains the complete source code for a standalone Narayan Jee Paan Wale Android application (no external domain required).
 
 ## Features
 - **Professional Header**: Custom branded header with business name.

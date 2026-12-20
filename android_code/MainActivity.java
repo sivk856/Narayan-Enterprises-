@@ -23,7 +23,7 @@ public class MainActivity extends AppCompatActivity {
     private SwipeRefreshLayout swipeRefreshLayout;
     private ProgressBar progressBar;
     private com.google.android.material.bottomnavigation.BottomNavigationView bottomNav;
-    private String websiteUrl = "https://narayanjeepaanwale.in";
+    private String websiteUrl = "file:///android_asset/index.html";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -44,19 +44,19 @@ public class MainActivity extends AppCompatActivity {
         bottomNav.setOnNavigationItemSelectedListener(item -> {
             int id = item.getItemId();
             if (id == R.id.nav_home) {
-                webView.loadUrl("https://narayanjeepaanwale.in");
+                webView.evaluateJavascript("window.appNavigate && window.appNavigate('home');", null);
                 return true;
             } else if (id == R.id.nav_categories) {
-                webView.loadUrl("https://narayanjeepaanwale.in/categories.php");
+                webView.evaluateJavascript("window.appNavigate && window.appNavigate('categories');", null);
                 return true;
             } else if (id == R.id.nav_notifications) {
-                webView.loadUrl("https://narayanjeepaanwale.in/notifications.php");
+                webView.evaluateJavascript("window.appNavigate && window.appNavigate('notifications');", null);
                 return true;
             } else if (id == R.id.nav_account) {
-                webView.loadUrl("https://narayanjeepaanwale.in/account.php");
+                webView.evaluateJavascript("window.appNavigate && window.appNavigate('account');", null);
                 return true;
             } else if (id == R.id.nav_cart) {
-                webView.loadUrl("https://narayanjeepaanwale.in/cart.php");
+                webView.evaluateJavascript("window.appNavigate && window.appNavigate('cart');", null);
                 return true;
             }
             return false;
@@ -124,13 +124,11 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.btnSearch).setOnClickListener(v -> {
             String query = etSearch.getText().toString().trim();
             if (!query.isEmpty()) {
-                // Navigate to search page on the website
-                String searchUrl = "https://narayanjeepaanwale.in/products.php?search=" + Uri.encode(query);
-                webView.loadUrl(searchUrl);
+                webView.evaluateJavascript("window.appSearch && window.appSearch(" + org.json.JSONObject.quote(query) + ");", null);
                 
                 // Hide keyboard
                 android.view.inputmethod.InputMethodManager imm = (android.view.inputmethod.InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-                imm.hideSoftInputFromWindow(etSearch.getWindowToken(), 0);
+                if (imm != null) imm.hideSoftInputFromWindow(etSearch.getWindowToken(), 0);
             } else {
                 Toast.makeText(MainActivity.this, "Please enter a search term", Toast.LENGTH_SHORT).show();
             }

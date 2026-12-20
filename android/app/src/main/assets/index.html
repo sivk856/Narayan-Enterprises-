@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Narayan Jee Paan Wale</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #f5f5f0; color: #1b4332; padding: 14px; padding-bottom: 32px; }
+    .card { background: #fff; border-radius: 14px; padding: 14px; margin-bottom: 12px; border: 1px solid #e2e8f0; }
+    .hero { background: linear-gradient(135deg, #1b4332, #2d6a4f); color: #fff; }
+    .hero h2 { font-size: 18px; margin-bottom: 4px; }
+    .hero p { font-size: 12px; opacity: 0.9; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .item h4 { font-size: 13px; margin-bottom: 3px; color: #0f172a; }
+    .item p { font-size: 11px; color: #64748b; margin-bottom: 8px; }
+    .price { font-weight: 700; font-size: 13px; color: #2d6a4f; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .btn { background: #2d6a4f; color: #fff; border: none; border-radius: 8px; padding: 7px 11px; font-size: 11px; font-weight: 700; text-decoration: none; display: inline-block; }
+    .btn-wa { background: #25d366; color: #fff; width: 100%; text-align: center; padding: 11px; font-size: 13px; margin-top: 8px; }
+    .muted { font-size: 12px; color: #64748b; }
+    .title { font-size: 15px; font-weight: 700; margin-bottom: 10px; color: #0f172a; }
+    .section { display: none; }
+    .section.active { display: block; }
+  </style>
+</head>
+<body>
+  <div id="home" class="section active">
+    <div class="card hero">
+      <h2>Narayan Jee Paan Wale</h2>
+      <p>Premium Paan, Wedding Catering &amp; Mocktail Counters — Aurangabad, Bihar</p>
+    </div>
+    <div class="title" id="searchHeading">Popular Items</div>
+    <div class="grid" id="productGrid"></div>
+  </div>
+
+  <div id="categories" class="section">
+    <div class="title">Categories</div>
+    <div class="card"><strong>Classic &amp; Meetha Paan</strong><p class="muted">Banarasi, Kolkata &amp; Chocolate specials</p></div>
+    <div class="card"><strong>Wedding Paan Counters</strong><p class="muted">Live stalls for weddings &amp; receptions</p></div>
+    <div class="card"><strong>Fruit Stalls &amp; Mocktails</strong><p class="muted">Chilled seasonal drinks &amp; event bars</p></div>
+  </div>
+
+  <div id="notifications" class="section">
+    <div class="title">Alerts &amp; Updates</div>
+    <div class="card"><strong>Wedding Season Bookings Open</strong><p class="muted">Call or message on WhatsApp to reserve your event date.</p></div>
+    <div class="card"><strong>Fresh Banarasi Paan Available</strong><p class="muted">Daily handmade batches prepared to order.</p></div>
+  </div>
+
+  <div id="account" class="section">
+    <div class="title">Contact &amp; Store Info</div>
+    <div class="card">
+      <strong>Narayan Jee Paan Wale</strong>
+      <p class="muted" style="margin:6px 0">Location: Aurangabad, Bihar</p>
+      <p class="muted" style="margin-bottom:10px">Phone: +91 7209836553</p>
+      <a class="btn" href="tel:+917209836553">Call Now</a>
+      <a class="btn btn-wa" href="https://wa.me/917209836553?text=Namaste%20Narayan%20Jee%2C%20I%20want%20to%20book%20or%20order.">Order on WhatsApp</a>
+    </div>
+  </div>
+
+  <div id="cart" class="section">
+    <div class="title">Your Cart</div>
+    <div id="cartList"></div>
+  </div>
+
+  <script>
+    const PRODUCTS = [
+      { id: 1, name: 'Banarasi Meetha Paan', desc: 'Gulkand & aromatic mix', price: 40 },
+      { id: 2, name: 'Chocolate Paan', desc: 'Chilled sweet crunch', price: 60 },
+      { id: 3, name: 'Fire Paan Special', desc: 'Signature party favorite', price: 80 },
+      { id: 4, name: 'Wedding Counter', desc: 'Full live event setup', price: 15000 }
+    ];
+    let cart = [];
+
+    function renderProducts(query) {
+      const q = (query || '').trim().toLowerCase();
+      const filtered = q ? PRODUCTS.filter(p => (p.name + ' ' + p.desc).toLowerCase().includes(q)) : PRODUCTS;
+      document.getElementById('searchHeading').textContent = q ? 'Results for "' + query + '"' : 'Popular Items';
+      const grid = document.getElementById('productGrid');
+      if (!filtered.length) {
+        grid.innerHTML = '<div class="card" style="grid-column:span 2"><p class="muted">No items matched your search.</p></div>';
+        return;
+      }
+      grid.innerHTML = filtered.map(p =>
+        '<div class="card item">' +
+        '<h4>' + p.name + '</h4>' +
+        '<p>' + p.desc + '</p>' +
+        '<div class="row"><span class="price">₹' + p.price + '</span>' +
+        '<button class="btn" onclick="addToCart(' + p.id + ')">Add</button></div>' +
+        '</div>'
+      ).join('');
+    }
+
+    function addToCart(id) {
+      const item = PRODUCTS.find(p => p.id === id);
+      if (!item) return;
+      const existing = cart.find(c => c.id === id);
+      if (existing) existing.qty += 1;
+      else cart.push({ id: item.id, name: item.name, price: item.price, qty: 1 });
+      renderCart();
+      window.appNavigate('cart');
+    }
+
+    function renderCart() {
+      const el = document.getElementById('cartList');
+      if (!cart.length) {
+        el.innerHTML = '<div class="card"><p class="muted">Your cart is empty. Add items from Home.</p></div>';
+        return;
+      }
+      const total = cart.reduce((s, c) => s + c.price * c.qty, 0);
+      const summary = cart.map(c => c.name + ' x' + c.qty).join(', ');
+      el.innerHTML = cart.map(c =>
+        '<div class="card row"><div><strong>' + c.name + '</strong><p class="muted">Qty: ' + c.qty + '</p></div><span class="price">₹' + (c.price * c.qty) + '</span></div>'
+      ).join('') +
+      '<div class="card"><div class="row"><strong>Total</strong><span class="price">₹' + total + '</span></div>' +
+      '<a class="btn btn-wa" href="https://wa.me/917209836553?text=' + encodeURIComponent('Order: ' + summary + ' (Total ₹' + total + ')') + '">Send Order on WhatsApp</a></div>';
+    }
+
+    window.appNavigate = function (section) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      const target = document.getElementById(section) || document.getElementById('home');
+      target.classList.add('active');
+    };
+
+    window.appSearch = function (query) {
+      window.appNavigate('home');
+      renderProducts(query);
+    };
+
+    renderProducts('');
+    renderCart();
+  </script>
+</body>
+</html>

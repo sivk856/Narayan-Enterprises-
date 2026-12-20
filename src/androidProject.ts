@@ -43,9 +43,11 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
+import org.json.JSONObject;
+
 public class MainActivity extends AppCompatActivity {
 
-    private static final String BASE_URL = "https://narayanjeepaanwale.in";
+    private static final String LOCAL_APP_URL = "file:///android_asset/index.html";
     private static final String CONTACT_PHONE = "tel:+917209836553";
 
     private WebView webView;
@@ -96,40 +98,29 @@ public class MainActivity extends AppCompatActivity {
 
         // Pull to refresh
         swipeRefreshLayout.setColorSchemeColors(Color.parseColor("#2D6A4F"), Color.parseColor("#1B4332"));
-        swipeRefreshLayout.setOnRefreshListener(() -> {
-            if (isNetworkAvailable()) {
-                webView.reload();
-            } else {
-                Toast.makeText(MainActivity.this, R.string.no_internet_msg, Toast.LENGTH_SHORT).show();
-                swipeRefreshLayout.setRefreshing(false);
-            }
-        });
+        swipeRefreshLayout.setOnRefreshListener(() -> webView.reload());
 
-        // Initial load
-        if (isNetworkAvailable()) {
-            webView.loadUrl(BASE_URL);
-        } else {
-            showOfflineMessage();
-        }
+        // Initial load (standalone local asset - works without any external domain)
+        webView.loadUrl(LOCAL_APP_URL);
     }
 
     private void setupBottomNavigation() {
         bottomNav.setOnItemSelectedListener(item -> {
             int id = item.getItemId();
             if (id == R.id.nav_home) {
-                loadUrlSafe(BASE_URL);
+                navigateSection("home");
                 return true;
             } else if (id == R.id.nav_categories) {
-                loadUrlSafe(BASE_URL + "/categories.php");
+                navigateSection("categories");
                 return true;
             } else if (id == R.id.nav_notifications) {
-                loadUrlSafe(BASE_URL + "/notifications.php");
+                navigateSection("notifications");
                 return true;
             } else if (id == R.id.nav_account) {
-                loadUrlSafe(BASE_URL + "/account.php");
+                navigateSection("account");
                 return true;
             } else if (id == R.id.nav_cart) {
-                loadUrlSafe(BASE_URL + "/cart.php");
+                navigateSection("cart");
                 return true;
             }
             return false;
@@ -143,11 +134,10 @@ public class MainActivity extends AppCompatActivity {
         });
 
         findViewById(R.id.btnShare).setOnClickListener(v -> {
-            String urlToShare = webView.getUrl() != null ? webView.getUrl() : BASE_URL;
             Intent intent = new Intent(Intent.ACTION_SEND);
             intent.setType("text/plain");
             intent.putExtra(Intent.EXTRA_SUBJECT, getString(R.string.app_name));
-            intent.putExtra(Intent.EXTRA_TEXT, "Check out Narayan Jee Paan Wale: " + urlToShare);
+            intent.putExtra(Intent.EXTRA_TEXT, "Narayan Jee Paan Wale — Call or WhatsApp: +91 7209836553");
             startActivity(Intent.createChooser(intent, "Share via"));
         });
 
@@ -162,14 +152,10 @@ public class MainActivity extends AppCompatActivity {
         EditText etSearch = findViewById(R.id.etSearch);
         Runnable performSearch = () -> {
             String query = etSearch.getText().toString().trim();
-            if (!query.isEmpty()) {
-                loadUrlSafe(BASE_URL + "/products.php?search=" + Uri.encode(query));
-                InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-                if (imm != null) {
-                    imm.hideSoftInputFromWindow(etSearch.getWindowToken(), 0);
-                }
-            } else {
-                Toast.makeText(MainActivity.this, "Please enter a search term", Toast.LENGTH_SHORT).show();
+            webView.evaluateJavascript("window.appSearch && window.appSearch(" + JSONObject.quote(query) + ");", null);
+            InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm != null) {
+                imm.hideSoftInputFromWindow(etSearch.getWindowToken(), 0);
             }
         };
 
@@ -267,9 +253,9 @@ public class MainActivity extends AppCompatActivity {
     private void setupCarousel() {
         LinearLayout carouselContainer = findViewById(R.id.carouselItems);
         String[][] items = {
-                {"Meetha Paan", "Authentic Banarasi flavors", BASE_URL + "/categories.php"},
-                {"Wedding Catering", "Premium stalls & counters", BASE_URL + "/categories.php"},
-                {"Mocktails", "Refreshing event drinks", BASE_URL + "/categories.php"}
+                {"Meetha Paan", "Authentic Banarasi flavors", "categories"},
+                {"Wedding Catering", "Premium stalls & counters", "categories"},
+                {"Mocktails", "Refreshing event drinks", "categories"}
         };
 
         float density = getResources().getDisplayMetrics().density;
@@ -306,17 +292,13 @@ public class MainActivity extends AppCompatActivity {
 
             card.addView(title);
             card.addView(subtitle);
-            card.setOnClickListener(v -> loadUrlSafe(item[2]));
+            card.setOnClickListener(v -> navigateSection(item[2]));
             carouselContainer.addView(card);
         }
     }
 
-    private void loadUrlSafe(String url) {
-        if (isNetworkAvailable()) {
-            webView.loadUrl(url);
-        } else {
-            showOfflineMessage();
-        }
+    private void navigateSection(String section) {
+        webView.evaluateJavascript("window.appNavigate && window.appNavigate(" + JSONObject.quote(section) + ");", null);
     }
 
     private void showOfflineMessage() {
@@ -833,9 +815,145 @@ jobs:
           if-no-files-found: error
 `;
 
+const localAssetsIndexHtml = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Narayan Jee Paan Wale</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #f5f5f0; color: #1b4332; padding: 14px; padding-bottom: 32px; }
+    .card { background: #fff; border-radius: 14px; padding: 14px; margin-bottom: 12px; border: 1px solid #e2e8f0; }
+    .hero { background: linear-gradient(135deg, #1b4332, #2d6a4f); color: #fff; }
+    .hero h2 { font-size: 18px; margin-bottom: 4px; }
+    .hero p { font-size: 12px; opacity: 0.9; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .item h4 { font-size: 13px; margin-bottom: 3px; color: #0f172a; }
+    .item p { font-size: 11px; color: #64748b; margin-bottom: 8px; }
+    .price { font-weight: 700; font-size: 13px; color: #2d6a4f; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .btn { background: #2d6a4f; color: #fff; border: none; border-radius: 8px; padding: 7px 11px; font-size: 11px; font-weight: 700; text-decoration: none; display: inline-block; }
+    .btn-wa { background: #25d366; color: #fff; width: 100%; text-align: center; padding: 11px; font-size: 13px; margin-top: 8px; }
+    .muted { font-size: 12px; color: #64748b; }
+    .title { font-size: 15px; font-weight: 700; margin-bottom: 10px; color: #0f172a; }
+    .section { display: none; }
+    .section.active { display: block; }
+  </style>
+</head>
+<body>
+  <div id="home" class="section active">
+    <div class="card hero">
+      <h2>Narayan Jee Paan Wale</h2>
+      <p>Premium Paan, Wedding Catering &amp; Mocktail Counters — Aurangabad, Bihar</p>
+    </div>
+    <div class="title" id="searchHeading">Popular Items</div>
+    <div class="grid" id="productGrid"></div>
+  </div>
+
+  <div id="categories" class="section">
+    <div class="title">Categories</div>
+    <div class="card"><strong>Classic &amp; Meetha Paan</strong><p class="muted">Banarasi, Kolkata &amp; Chocolate specials</p></div>
+    <div class="card"><strong>Wedding Paan Counters</strong><p class="muted">Live stalls for weddings &amp; receptions</p></div>
+    <div class="card"><strong>Fruit Stalls &amp; Mocktails</strong><p class="muted">Chilled seasonal drinks &amp; event bars</p></div>
+  </div>
+
+  <div id="notifications" class="section">
+    <div class="title">Alerts &amp; Updates</div>
+    <div class="card"><strong>Wedding Season Bookings Open</strong><p class="muted">Call or message on WhatsApp to reserve your event date.</p></div>
+    <div class="card"><strong>Fresh Banarasi Paan Available</strong><p class="muted">Daily handmade batches prepared to order.</p></div>
+  </div>
+
+  <div id="account" class="section">
+    <div class="title">Contact &amp; Store Info</div>
+    <div class="card">
+      <strong>Narayan Jee Paan Wale</strong>
+      <p class="muted" style="margin:6px 0">Location: Aurangabad, Bihar</p>
+      <p class="muted" style="margin-bottom:10px">Phone: +91 7209836553</p>
+      <a class="btn" href="tel:+917209836553">Call Now</a>
+      <a class="btn btn-wa" href="https://wa.me/917209836553?text=Namaste%20Narayan%20Jee%2C%20I%20want%20to%20book%20or%20order.">Order on WhatsApp</a>
+    </div>
+  </div>
+
+  <div id="cart" class="section">
+    <div class="title">Your Cart</div>
+    <div id="cartList"></div>
+  </div>
+
+  <script>
+    const PRODUCTS = [
+      { id: 1, name: 'Banarasi Meetha Paan', desc: 'Gulkand & aromatic mix', price: 40 },
+      { id: 2, name: 'Chocolate Paan', desc: 'Chilled sweet crunch', price: 60 },
+      { id: 3, name: 'Fire Paan Special', desc: 'Signature party favorite', price: 80 },
+      { id: 4, name: 'Wedding Counter', desc: 'Full live event setup', price: 15000 }
+    ];
+    let cart = [];
+
+    function renderProducts(query) {
+      const q = (query || '').trim().toLowerCase();
+      const filtered = q ? PRODUCTS.filter(p => (p.name + ' ' + p.desc).toLowerCase().includes(q)) : PRODUCTS;
+      document.getElementById('searchHeading').textContent = q ? 'Results for "' + query + '"' : 'Popular Items';
+      const grid = document.getElementById('productGrid');
+      if (!filtered.length) {
+        grid.innerHTML = '<div class="card" style="grid-column:span 2"><p class="muted">No items matched your search.</p></div>';
+        return;
+      }
+      grid.innerHTML = filtered.map(p =>
+        '<div class="card item">' +
+        '<h4>' + p.name + '</h4>' +
+        '<p>' + p.desc + '</p>' +
+        '<div class="row"><span class="price">₹' + p.price + '</span>' +
+        '<button class="btn" onclick="addToCart(' + p.id + ')">Add</button></div>' +
+        '</div>'
+      ).join('');
+    }
+
+    function addToCart(id) {
+      const item = PRODUCTS.find(p => p.id === id);
+      if (!item) return;
+      const existing = cart.find(c => c.id === id);
+      if (existing) existing.qty += 1;
+      else cart.push({ id: item.id, name: item.name, price: item.price, qty: 1 });
+      renderCart();
+      window.appNavigate('cart');
+    }
+
+    function renderCart() {
+      const el = document.getElementById('cartList');
+      if (!cart.length) {
+        el.innerHTML = '<div class="card"><p class="muted">Your cart is empty. Add items from Home.</p></div>';
+        return;
+      }
+      const total = cart.reduce((s, c) => s + c.price * c.qty, 0);
+      const summary = cart.map(c => c.name + ' x' + c.qty).join(', ');
+      el.innerHTML = cart.map(c =>
+        '<div class="card row"><div><strong>' + c.name + '</strong><p class="muted">Qty: ' + c.qty + '</p></div><span class="price">₹' + (c.price * c.qty) + '</span></div>'
+      ).join('') +
+      '<div class="card"><div class="row"><strong>Total</strong><span class="price">₹' + total + '</span></div>' +
+      '<a class="btn btn-wa" href="https://wa.me/917209836553?text=' + encodeURIComponent('Order: ' + summary + ' (Total ₹' + total + ')') + '">Send Order on WhatsApp</a></div>';
+    }
+
+    window.appNavigate = function (section) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      const target = document.getElementById(section) || document.getElementById('home');
+      target.classList.add('active');
+    };
+
+    window.appSearch = function (query) {
+      window.appNavigate('home');
+      renderProducts(query);
+    };
+
+    renderProducts('');
+    renderCart();
+  </script>
+</body>
+</html>
+`;
+
 const readmeMd = `# Narayan Jee Paan Wale — Android App Project
 
-Complete, ready-to-build Android Studio project for **https://narayanjeepaanwale.in**.
+Complete, standalone, ready-to-build Android Studio project for **Narayan Jee Paan Wale** (works offline with no external domain required).
 
 ---
 
@@ -861,13 +979,6 @@ This project includes \`.github/workflows/build-apk.yml\`.
 1. Upload the extracted files to a new **GitHub repository**.
 2. Open the **Actions** tab and run **Build Android APK** (or push to \`main\`).
 3. Download the compiled **NarayanJeePaanWale-debug-apk** artifact directly on your phone.
-
----
-
-## Option 3: Instant Install on Android Chrome (No Computer Needed)
-1. Open **https://narayanjeepaanwale.in** in Chrome on your Android phone.
-2. Tap the **⋮** menu in the top right.
-3. Tap **Add to Home screen** or **Install app**.
 `;
 
 export const ANDROID_PROJECT_FILES: AndroidProjectFile[] = [
@@ -875,8 +986,16 @@ export const ANDROID_PROJECT_FILES: AndroidProjectFile[] = [
     path: 'app/src/main/java/com/narayanjeepaanwale/app/MainActivity.java',
     name: 'MainActivity.java',
     language: 'java',
-    description: 'WebView, bottom navigation, search, share, WhatsApp/tel links, offline fallback',
+    description: 'Standalone WebView shell, bottom navigation, search, share & WhatsApp/tel links',
     content: mainActivityJava,
+    showInCodeTab: true,
+  },
+  {
+    path: 'app/src/main/assets/index.html',
+    name: 'assets/index.html',
+    language: 'xml',
+    description: 'Built-in offline storefront UI (Home, Categories, Alerts, Account, Cart)',
+    content: localAssetsIndexHtml,
     showInCodeTab: true,
   },
   {

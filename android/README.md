@@ -1,6 +1,6 @@
 # Narayan Jee Paan Wale — Android App Project
 
-Complete, ready-to-build Android Studio project for **https://narayanjeepaanwale.in**.
+Complete, standalone, ready-to-build Android Studio project for **Narayan Jee Paan Wale** (works offline with no external domain required).
 
 ---
 
@@ -26,10 +26,3 @@ This project includes `.github/workflows/build-apk.yml`.
 1. Upload the extracted files to a new **GitHub repository**.
 2. Open the **Actions** tab and run **Build Android APK** (or push to `main`).
 3. Download the compiled **NarayanJeePaanWale-debug-apk** artifact directly on your phone.
-
----
-
-## Option 3: Instant Install on Android Chrome (No Computer Needed)
-1. Open **https://narayanjeepaanwale.in** in Chrome on your Android phone.
-2. Tap the **⋮** menu in the top right.
-3. Tap **Add to Home screen** or **Install app**.

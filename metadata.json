@@ -1,6 +1,6 @@
 {
   "name": "Narayan Jee Paan Wale App",
-  "description": "Android WebView application code and preview for narayanjeepaanwale.in online paan store.",
+  "description": "Standalone Android app project, preview, and GitHub APK builder for Narayan Jee Paan Wale.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

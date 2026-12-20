@@ -34,9 +34,11 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
+import org.json.JSONObject;
+
 public class MainActivity extends AppCompatActivity {
 
-    private static final String BASE_URL = "https://narayanjeepaanwale.in";
+    private static final String LOCAL_APP_URL = "file:///android_asset/index.html";
     private static final String CONTACT_PHONE = "tel:+917209836553";
 
     private WebView webView;
@@ -87,40 +89,29 @@ public class MainActivity extends AppCompatActivity {
 
         // Pull to refresh
         swipeRefreshLayout.setColorSchemeColors(Color.parseColor("#2D6A4F"), Color.parseColor("#1B4332"));
-        swipeRefreshLayout.setOnRefreshListener(() -> {
-            if (isNetworkAvailable()) {
-                webView.reload();
-            } else {
-                Toast.makeText(MainActivity.this, R.string.no_internet_msg, Toast.LENGTH_SHORT).show();
-                swipeRefreshLayout.setRefreshing(false);
-            }
-        });
+        swipeRefreshLayout.setOnRefreshListener(() -> webView.reload());
 
-        // Initial load
-        if (isNetworkAvailable()) {
-            webView.loadUrl(BASE_URL);
-        } else {
-            showOfflineMessage();
-        }
+        // Initial load (standalone local asset - works without any external domain)
+        webView.loadUrl(LOCAL_APP_URL);
     }
 
     private void setupBottomNavigation() {
         bottomNav.setOnItemSelectedListener(item -> {
             int id = item.getItemId();
             if (id == R.id.nav_home) {
-                loadUrlSafe(BASE_URL);
+                navigateSection("home");
                 return true;
             } else if (id == R.id.nav_categories) {
-                loadUrlSafe(BASE_URL + "/categories.php");
+                navigateSection("categories");
                 return true;
             } else if (id == R.id.nav_notifications) {
-                loadUrlSafe(BASE_URL + "/notifications.php");
+                navigateSection("notifications");
                 return true;
             } else if (id == R.id.nav_account) {
-                loadUrlSafe(BASE_URL + "/account.php");
+                navigateSection("account");
                 return true;
             } else if (id == R.id.nav_cart) {
-                loadUrlSafe(BASE_URL + "/cart.php");
+                navigateSection("cart");
                 return true;
             }
             return false;
@@ -134,11 +125,10 @@ public class MainActivity extends AppCompatActivity {
         });
 
         findViewById(R.id.btnShare).setOnClickListener(v -> {
-            String urlToShare = webView.getUrl() != null ? webView.getUrl() : BASE_URL;
             Intent intent = new Intent(Intent.ACTION_SEND);
             intent.setType("text/plain");
             intent.putExtra(Intent.EXTRA_SUBJECT, getString(R.string.app_name));
-            intent.putExtra(Intent.EXTRA_TEXT, "Check out Narayan Jee Paan Wale: " + urlToShare);
+            intent.putExtra(Intent.EXTRA_TEXT, "Narayan Jee Paan Wale — Call or WhatsApp: +91 7209836553");
             startActivity(Intent.createChooser(intent, "Share via"));
         });
 
@@ -153,14 +143,10 @@ public class MainActivity extends AppCompatActivity {
         EditText etSearch = findViewById(R.id.etSearch);
         Runnable performSearch = () -> {
             String query = etSearch.getText().toString().trim();
-            if (!query.isEmpty()) {
-                loadUrlSafe(BASE_URL + "/products.php?search=" + Uri.encode(query));
-                InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-                if (imm != null) {
-                    imm.hideSoftInputFromWindow(etSearch.getWindowToken(), 0);
-                }
-            } else {
-                Toast.makeText(MainActivity.this, "Please enter a search term", Toast.LENGTH_SHORT).show();
+            webView.evaluateJavascript("window.appSearch && window.appSearch(" + JSONObject.quote(query) + ");", null);
+            InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm != null) {
+                imm.hideSoftInputFromWindow(etSearch.getWindowToken(), 0);
             }
         };
 
@@ -258,9 +244,9 @@ public class MainActivity extends AppCompatActivity {
     private void setupCarousel() {
         LinearLayout carouselContainer = findViewById(R.id.carouselItems);
         String[][] items = {
-                {"Meetha Paan", "Authentic Banarasi flavors", BASE_URL + "/categories.php"},
-                {"Wedding Catering", "Premium stalls & counters", BASE_URL + "/categories.php"},
-                {"Mocktails", "Refreshing event drinks", BASE_URL + "/categories.php"}
+                {"Meetha Paan", "Authentic Banarasi flavors", "categories"},
+                {"Wedding Catering", "Premium stalls & counters", "categories"},
+                {"Mocktails", "Refreshing event drinks", "categories"}
         };
 
         float density = getResources().getDisplayMetrics().density;
@@ -297,17 +283,13 @@ public class MainActivity extends AppCompatActivity {
 
             card.addView(title);
             card.addView(subtitle);
-            card.setOnClickListener(v -> loadUrlSafe(item[2]));
+            card.setOnClickListener(v -> navigateSection(item[2]));
             carouselContainer.addView(card);
         }
     }
 
-    private void loadUrlSafe(String url) {
-        if (isNetworkAvailable()) {
-            webView.loadUrl(url);
-        } else {
-            showOfflineMessage();
-        }
+    private void navigateSection(String section) {
+        webView.evaluateJavascript("window.appNavigate && window.appNavigate(" + JSONObject.quote(section) + ");", null);
     }
 
     private void showOfflineMessage() {
