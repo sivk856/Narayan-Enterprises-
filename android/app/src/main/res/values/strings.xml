@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Narayan Jee Paan Wale</string>
+    <string name="header_title">Narayan Jee</string>
+    <string name="contact">CONTACT</string>
+    <string name="share">Share</string>
+    <string name="search">Search</string>
+    <string name="search_hint">Search premium products…</string>
+    <string name="reset_zoom">Reset zoom</string>
+    <string name="zoom_reset_msg">Zoom reset to 100%</string>
+    <string name="no_internet_msg">No internet connection</string>
+    <string name="about_title">About Narayan Jee Paan Wale</string>
+    <string name="about_message">Premium Online Paan Store and Wedding Service Booking.\n\n• Premium Paan Counter Setup\n• Fruit Stalls &amp; Mocktail Counters\n• Online Product Delivery\n\nLocation: Aurangabad, Bihar</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_categories">Categories</string>
+    <string name="nav_notifications">Alerts</string>
+    <string name="nav_account">Account</string>
+    <string name="nav_cart">Cart</string>
+</resources>
